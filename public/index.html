@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>古代弓弦制作模拟器 v2.0</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <h1>🏹 古代弓弦制作模拟器 <span class="version-badge">v2.0</span></h1>
+      <p class="subtitle">工程化版本 - 古弓复原 · 编弦工艺 · 性能分析 · 历史数据</p>
+    </header>
+
+    <div class="tabs-container">
+      <div class="tabs-nav">
+        <button class="tab-btn active" data-tab="workshop">🏭 作坊</button>
+        <button class="tab-btn" data-tab="database">📚 古弓数据库</button>
+        <button class="tab-btn" data-tab="analysis">📈 性能分析</button>
+        <button class="tab-btn" data-tab="snapshots">💾 弦样快照</button>
+      </div>
+
+      <div class="tab-content active" id="workshop">
+        <div class="main-content">
+          <div class="canvas-section">
+            <div class="canvas-wrapper">
+              <canvas id="bowCanvas" width="800" height="500"></canvas>
+              <div class="canvas-overlay">
+                <span id="animationStatus">准备就绪</span>
+                <span class="stress-indicator" id="stressIndicator">应力: 0%</span>
+              </div>
+            </div>
+
+            <div class="animation-controls">
+              <button id="btnWeave" class="btn btn-primary">🧵 开始编弦</button>
+              <button id="btnString" class="btn btn-secondary">🏹 上弦测试</button>
+              <button id="btnCreep" class="btn btn-tertiary">⏳ 蠕变模拟</button>
+              <button id="btnReset" class="btn btn-danger">↺ 重置</button>
+            </div>
+
+            <div class="progress-bar-container" id="progressContainer" style="display: none;">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <span id="progressText">编弦进度</span>
+            </div>
+          </div>
+
+          <div class="control-panel">
+            <div class="panel-section">
+              <h3>🎯 弦料参数</h3>
+              
+              <div class="control-group">
+                <label>材料选择</label>
+                <select id="materialSelect">
+                  <option value="">加载中...</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label>弓型匹配 (可选)</label>
+                <select id="bowTypeSelect">
+                  <option value="">自定义</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label>制作工艺 (可选)</label>
+                <select id="processSelect">
+                  <option value="">自定义</option>
+                </select>
+              </div>
+
+              <div class="control-group">
+                <label>筋丝根数: <span id="fiberCountValue">30</span></label>
+                <input type="range" id="fiberCount" min="10" max="100" value="30">
+                <div class="range-labels">
+                  <span>10</span>
+                  <span>100</span>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>缠绕张力: <span id="tensionValue">0.50</span></label>
+                <input type="range" id="tension" min="0" max="1" step="0.01" value="0.5">
+                <div class="range-labels">
+                  <span>松弛</span>
+                  <span>紧绷</span>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>编织密度: <span id="weaveDensityValue">0.70</span></label>
+                <input type="range" id="weaveDensity" min="0.3" max="1" step="0.01" value="0.7">
+                <div class="range-labels">
+                  <span>疏松</span>
+                  <span>紧密</span>
+                </div>
+              </div>
+
+              <div class="control-group">
+                <label>使用时长(小时): <span id="usageHoursValue">0</span></label>
+                <input type="range" id="usageHours" min="0" max="1000" step="10" value="0">
+                <div class="range-labels">
+                  <span>新品</span>
+                  <span>1000h</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>📊 计算结果</h3>
+              
+              <div class="result-grid">
+                <div class="result-item">
+                  <span class="result-label">有效筋丝</span>
+                  <span class="result-value" id="effectiveFibers">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">强度</span>
+                  <span class="result-value" id="strength">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">弹性系数</span>
+                  <span class="result-value" id="elasticity">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">最大拉力(N)</span>
+                  <span class="result-value" id="maxTensile">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">延伸率(%)</span>
+                  <span class="result-value" id="elongation">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">耐久度</span>
+                  <span class="result-value" id="durability">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">股间耦合</span>
+                  <span class="result-value" id="cohesionFactor">-</span>
+                </div>
+                <div class="result-item">
+                  <span class="result-label">蠕变保留率</span>
+                  <span class="result-value" id="creepDecay">-</span>
+                </div>
+              </div>
+
+              <div class="warning-box" id="warningBox" style="display: none;"></div>
+
+              <div class="meter-container">
+                <div class="meter-label">综合品质</div>
+                <div class="meter-bar">
+                  <div class="meter-fill" id="qualityMeter"></div>
+                </div>
+                <div class="meter-value" id="qualityValue">-</div>
+              </div>
+
+              <div class="meter-container">
+                <div class="meter-label">寿命预估</div>
+                <div class="meter-bar">
+                  <div class="meter-fill lifespan-fill" id="lifespanMeter"></div>
+                </div>
+                <div class="meter-value" id="lifespanValue">-</div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h3>📉 张力-应变曲线</h3>
+              <canvas id="curveCanvas" width="360" height="220"></canvas>
+              <div class="curve-info">
+                <span id="curvePointInfo">悬停查看数据点</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="database">
+        <div class="database-container">
+          <div class="db-tabs">
+            <button class="db-tab-btn active" data-dbtab="materials">弦料</button>
+            <button class="db-tab-btn" data-dbtab="bowtypes">弓型</button>
+            <button class="db-tab-btn" data-dbtab="processes">工艺</button>
+            <button class="db-tab-btn" data-dbtab="formulas">配方</button>
+          </div>
+
+          <div class="db-content active" id="db-materials">
+            <div class="db-list" id="materialsList">
+              <div class="loading">加载中...</div>
+            </div>
+          </div>
+
+          <div class="db-content" id="db-bowtypes">
+            <div class="db-list" id="bowTypesList">
+              <div class="loading">加载中...</div>
+            </div>
+          </div>
+
+          <div class="db-content" id="db-processes">
+            <div class="db-list" id="processesList">
+              <div class="loading">加载中...</div>
+            </div>
+          </div>
+
+          <div class="db-content" id="db-formulas">
+            <div class="formula-creator">
+              <h4>创建配方</h4>
+              <input type="text" id="formulaName" placeholder="配方名称">
+              <select id="formulaMat1"></select>
+              <select id="formulaMat2"></select>
+              <button class="btn btn-primary" id="btnCreateFormula">创建配方</button>
+            </div>
+            <div class="db-list" id="formulasList">
+              <div class="loading">加载中...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="analysis">
+        <div class="analysis-container">
+          <div class="analysis-section">
+            <h3>🔬 性能报告</h3>
+            <div class="report-selector">
+              <select id="reportSnapshot">
+                <option value="">选择弦样...</option>
+              </select>
+              <button class="btn btn-primary" id="btnGenerateReport">生成报告</button>
+            </div>
+            <div class="report-display" id="reportDisplay">
+              <div class="report-placeholder">选择弦样生成性能报告</div>
+            </div>
+          </div>
+
+          <div class="analysis-section">
+            <h3>📊 多弦样对比</h3>
+            <div class="compare-selector">
+              <div class="compare-list" id="compareList">
+                <div class="compare-empty">选择快照添加到对比</div>
+              </div>
+              <select id="addToCompare">
+                <option value="">添加弦样...</option>
+              </select>
+            </div>
+            <div class="compare-chart" id="compareChart">
+              <canvas id="compareCanvas" width="700" height="300"></canvas>
+            </div>
+          </div>
+
+          <div class="analysis-section">
+            <h3>📈 历史趋势</h3>
+            <div class="trend-chart">
+              <canvas id="trendCanvas" width="700" height="250"></canvas>
+            </div>
+          </div>
+
+          <div class="analysis-section">
+            <h3>🎯 最优配置推荐</h3>
+            <div class="optimal-config">
+              <select id="optimalMaterial">
+                <option value="">选择材料...</option>
+              </select>
+              <button class="btn btn-primary" id="btnCalculateOptimal">计算最优配置</button>
+              <div class="optimal-result" id="optimalResult"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-content" id="snapshots">
+        <div class="snapshots-container">
+          <div class="snapshot-creator">
+            <h3>保存当前配置</h3>
+            <input type="text" id="snapshotName" placeholder="输入弦样名称...">
+            <button class="btn btn-primary" id="btnSaveSnapshot">保存快照</button>
+          </div>
+          <div class="snapshots-grid" id="snapshotsGrid">
+            <div class="loading">加载中...</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app_v3.js"></script>
+</body>
+</html>
